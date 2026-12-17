@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5efe4">
+  <meta name="description" content="食单：把你爱吃的菜收进菜单库，每天随机搭配一桌刚刚好的当日菜单，还能按菜名自动查找或生成做法。">
+  <title>食单 · 今天吃点什么？</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#view">跳到主要内容</a>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#today" aria-label="食单 · 回到今日菜单">
+          <span class="brand-seal" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="13" fill="#c95d3a"/><rect x="6.5" y="6.5" width="35" height="35" rx="9" fill="none" stroke="#f8e7d2" stroke-width="1.2" opacity=".7"/><path d="M15 17.5c5-2.9 13-2.4 17.8.6M24 11.5v5.6M14.7 23.5h18.6c0 7.2-3.7 11.1-9.3 11.1s-9.3-3.9-9.3-11.1Z" fill="none" stroke="#fff8ec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 39h7" stroke="#fff8ec" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="brand-text"><strong>食单</strong><small>SHIDAN · 每日菜单</small></span>
+        </a>
+        <nav class="main-nav" aria-label="主导航">
+          <a href="#today" data-nav="today">今日菜单</a>
+          <a href="#library" data-nav="library">我的菜库<span class="nav-count" id="navCount" aria-hidden="true"></span></a>
+          <a href="#settings" data-nav="settings">偏好设置</a>
+        </nav>
+        <div class="header-date" id="headerDate" aria-label="今天的日期"></div>
+      </div>
+    </header>
+
+    <main id="view" tabindex="-1">
+      <div class="loading-page" role="status" aria-live="polite">
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <p>正在打开今天的食单…</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-brand"><i aria-hidden="true"></i>食单 SHIDAN</span>
+      <span class="footer-note">把每一餐，过成喜欢的日常。</span>
+      <span class="footer-local">本地运行 · 数据只存在这台电脑</span>
+    </footer>
+  </div>
+
+  <div id="toastStack" class="toast-stack" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- 添加 / 编辑菜品 -->
+  <dialog id="dishDialog" class="modal" aria-labelledby="dishDialogTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="kicker" id="dishDialogKicker">ADD A DISH</p>
+          <h2 id="dishDialogTitle">添一道新菜</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog aria-label="关闭窗口">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <form id="dishForm" novalidate>
+        <input type="hidden" name="id" id="dishId">
+        <div class="form-field">
+          <label for="dishName">菜名 <span class="required" aria-hidden="true">*</span></label>
+          <input id="dishName" name="name" type="text" maxlength="30" required autocomplete="off" placeholder="例如：香煎牛油果吐司" aria-describedby="dishNameHelp">
+          <p class="field-help" id="dishNameHelp">添加后会按菜名自动查找做法，先查内置菜谱，再搜网页；配置 AI 后还会继续智能生成。</p>
+        </div>
+        <fieldset class="form-field category-fieldset">
+          <legend>菜品分类 <span class="required" aria-hidden="true">*</span></legend>
+          <div class="category-picker">
+            <label class="cat-option"><input type="radio" name="category" value="荤菜" checked><span class="cat-pill tone-huncai"><i></i>荤菜</span></label>
+            <label class="cat-option"><input type="radio" name="category" value="素菜"><span class="cat-pill tone-sucai"><i></i>素菜</span></label>
+            <label class="cat-option"><input type="radio" name="category" value="汤羹"><span class="cat-pill tone-tanggeng"><i></i>汤羹</span></label>
+            <label class="cat-option"><input type="radio" name="category" value="主食"><span class="cat-pill tone-zhushi"><i></i>主食</span></label>
+            <label class="cat-option"><input type="radio" name="category" value="凉菜"><span class="cat-pill tone-liangcai"><i></i>凉菜</span></label>
+            <label class="cat-option"><input type="radio" name="category" value="其他"><span class="cat-pill tone-qita"><i></i>其他</span></label>
+          </div>
+          <p class="field-help">选对分类，搭配时才能更好地做到有荤有素。</p>
+        </fieldset>
+        <p class="form-error" id="dishFormError" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-dialog>取消</button>
+          <button type="submit" class="btn btn-primary" id="dishSubmitBtn">加入菜库并查找做法</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 删除确认 -->
+  <dialog id="confirmDialog" class="modal modal-small" aria-labelledby="confirmTitle">
+    <div class="modal-card confirm-card">
+      <div class="confirm-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.8h6V7M6.5 7l.8 12.2h9.4L17.5 7M10 11v4.5M14 11v4.5"/></svg>
+      </div>
+      <h2 id="confirmTitle">删除这道菜？</h2>
+      <p id="confirmMessage" class="confirm-message"></p>
+      <div class="modal-actions modal-actions-center">
+        <button type="button" class="btn btn-ghost" data-close-dialog>先留着</button>
+        <button type="button" class="btn btn-danger" id="confirmBtn">确认删除</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 手动编辑做法 -->
+  <dialog id="recipeEditorDialog" class="modal modal-wide" aria-labelledby="recipeEditorTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="kicker">YOUR OWN RECIPE</p>
+          <h2 id="recipeEditorTitle">写下这道菜的做法</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog aria-label="关闭窗口">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="editor-for" id="recipeEditorFor"></p>
+      <form id="recipeForm" novalidate>
+        <div class="form-grid-two">
+          <div class="form-field">
+            <label for="recipeSummary">一句话介绍 <span class="optional">可选</span></label>
+            <input id="recipeSummary" type="text" maxlength="300" placeholder="例如：酸辣开胃，十分钟就能上桌。">
+          </div>
+          <div class="form-grid-inline">
+            <div class="form-field">
+              <label for="recipeTime">用时（分钟）</label>
+              <input id="recipeTime" type="number" min="1" max="1440" inputmode="numeric" placeholder="20">
+            </div>
+            <div class="form-field">
+              <label for="recipeDifficulty">难度</label>
+              <select id="recipeDifficulty">
+                <option value="简单">简单</option>
+                <option value="适中">适中</option>
+                <option value="进阶">进阶</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="recipeIngredients">食材 <span class="required" aria-hidden="true">*</span> <span class="label-hint">每行一种，名称和用量用空格分开</span></label>
+          <textarea id="recipeIngredients" rows="4" required placeholder="番茄 2个&#10;鸡蛋 3个&#10;盐 适量"></textarea>
+        </div>
+        <div class="form-field">
+          <label for="recipeSteps">制作步骤 <span class="required" aria-hidden="true">*</span> <span class="label-hint">每行一步，写清火候和时间更好</span></label>
+          <textarea id="recipeSteps" rows="6" required placeholder="番茄切块，鸡蛋加少许盐打散。&#10;热锅加油，倒入蛋液炒至刚凝固，盛出。&#10;原锅下番茄炒出汁，倒回鸡蛋，翻炒均匀即可。"></textarea>
+        </div>
+        <div class="form-field">
+          <label for="recipeTips">小贴士 <span class="optional">可选</span> <span class="label-hint">每行一条</span></label>
+          <textarea id="recipeTips" rows="2" placeholder="喜欢汤汁多的，可以加半碗热水一起煮。"></textarea>
+        </div>
+        <p class="form-error" id="recipeFormError" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-dialog>取消</button>
+          <button type="submit" class="btn btn-primary" id="recipeSubmitBtn">保存做法</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 做法抽屉 -->
+  <dialog id="recipeDrawer" class="recipe-drawer" aria-labelledby="drawerTitle">
+    <div class="drawer-inner" id="drawerContent"></div>
+  </dialog>
+</body>
+</html>
