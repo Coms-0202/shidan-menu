@@ -1,0 +1,17 @@
+{
+  "name": "shidan-daily-menu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "食单 —— 每日随机搭配的当日菜单推荐小工具（零依赖，本地运行）",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js --no-open",
+    "dev": "node server.js --no-open",
+    "test": "node --test",
+    "test:ui": "node scripts/ui-smoke.mjs",
+    "check": "node --check server.js && node --check src/app.js && node --check public/app.js"
+  }
+}
