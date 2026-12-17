@@ -1,0 +1,21 @@
+# Render Blueprint：连接含本文件的 Git 仓库后可按此配置创建 Web Service。
+# 免费实例的文件系统在重启/重新部署后可能重置；长期保存请给服务挂载持久磁盘，
+# 并把 MENU_DATA_FILE 指向挂载目录内的文件（示例为 /data/menu.json）。
+services:
+  - type: web
+    name: shidan-menu
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "5188"
+      - key: MENU_HOST
+        value: 0.0.0.0
+      - key: MENU_DATA_FILE
+        value: /data/menu.json
+      - key: SHIDAN_PUBLIC_DEMO
+        value: "1"
+
