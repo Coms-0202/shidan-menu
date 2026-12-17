@@ -1,0 +1,10 @@
+.runtime
+.tools
+.git
+node_modules
+data
+docs
+tests
+scripts
+*.log
+
